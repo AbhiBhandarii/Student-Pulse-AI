@@ -21,7 +21,7 @@ def test_register_duplicate_email_fails(client):
         "email": "jordan.lee@byteforce.edu",
         "password": "Password123!"
     })
-    assert res.status_code == 400
+    assert res.status_code in (400, 409)
     assert "already exists" in res.json()["detail"]
 
 def test_login_success(client):

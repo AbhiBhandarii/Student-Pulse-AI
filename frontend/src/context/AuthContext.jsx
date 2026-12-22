@@ -3,11 +3,18 @@ import api from '../services/api';
 
 const AuthContext = createContext(null);
 
+const readStoredUser = () => {
+  try {
+    const raw = localStorage.getItem('studentpulse_user');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    localStorage.removeItem('studentpulse_user');
+    return null;
+  }
+};
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
-    const savedUser = localStorage.getItem('studentpulse_user');
-    return savedUser ? JSON.parse(savedUser) : null;
-  });
+  const [user, setUser] = useState(readStoredUser);
   const [token, setToken] = useState(() => localStorage.getItem('studentpulse_token'));
   const [loading, setLoading] = useState(true);
 
@@ -20,7 +27,7 @@ export const AuthProvider = ({ children }) => {
           setUser(res.data);
           localStorage.setItem('studentpulse_user', JSON.stringify(res.data));
         } catch (err) {
-          console.error("Auth verification failed:", err);
+          console.error('Auth verification failed:', err);
           logout();
         }
       }
@@ -62,7 +69,7 @@ export const AuthProvider = ({ children }) => {
       setUser(res.data);
       localStorage.setItem('studentpulse_user', JSON.stringify(res.data));
     } catch (err) {
-      console.error("Refresh user failed:", err);
+      console.error('Refresh user failed:', err);
     }
   };
 

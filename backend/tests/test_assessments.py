@@ -5,16 +5,18 @@ def test_assessment_flow_and_score(client, auth_headers):
     questions = q_res.json()
     assert len(questions) > 0
 
+    from app.services.assessment_bank import _build_50_pool
+    pool_map = {q["id"]: q["correct_answer"] for q in _build_50_pool("Programming Skills")}
     first_q = questions[0]
     q_id = first_q["id"]
 
-    # Submit assessment answer
+    # Submit assessment answer using the verified bank answer for the randomized question
     submit_payload = {
         "category": "Programming Skills",
         "answers": [
             {
                 "question_id": q_id,
-                "selected_answer": "The JVM marks it for collection when memory runs low or during cyclic GC sweeps"
+                "selected_answer": pool_map[q_id]
             }
         ]
     }

@@ -2,27 +2,197 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg-canvas: #F5F2EA;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #ECE7DA;
+  --ink: #111318;
+  --ink-muted: #555B6E;
+  --border-ink: #161922;
+  --shadow-ink: #161922;
+  --dot-color: rgba(17, 19, 24, 0.10);
+  --accent: #2B4BFF;
+  --accent-fg: #FFFFFF;
+}
+
+.dark {
+  --bg-canvas: #0B0D12;
+  --bg-surface: #131722;
+  --bg-subtle: #1B2030;
+  --ink: #F4F2EC;
+  --ink-muted: #A3ACC2;
+  --border-ink: #2C344A;
+  --shadow-ink: #000000;
+  --dot-color: rgba(255, 255, 255, 0.08);
+}
+
 @layer base {
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--ink);
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+  }
+
+  ::selection {
+    background: #C8FA3C;
+    color: #111318;
   }
 }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+@layer components {
+  .dot-canvas {
+    background-color: var(--bg-canvas);
+    background-image: radial-gradient(var(--dot-color) 1.25px, transparent 1.25px);
+    background-size: 22px 22px;
+  }
+
+  .studio-card {
+    background-color: var(--bg-surface);
+    color: var(--ink);
+    border: 1.5px solid var(--border-ink);
+    border-radius: 1.25rem;
+    box-shadow: 4px 4px 0px var(--shadow-ink);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.2s ease;
+  }
+
+  .studio-card-soft {
+    background-color: var(--bg-surface);
+    color: var(--ink);
+    border: 1.5px solid var(--border-ink);
+    border-radius: 1rem;
+  }
+
+  .studio-card-hover:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0px var(--shadow-ink);
+  }
+
+  .studio-subtle {
+    background-color: var(--bg-subtle);
+    color: var(--ink);
+    border: 1.5px solid var(--border-ink);
+  }
+
+  .studio-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border: 1.5px solid var(--border-ink);
+    border-radius: 0.85rem;
+    font-weight: 700;
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    box-shadow: 3px 3px 0px var(--shadow-ink);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+  }
+
+  .studio-btn-accent {
+    background-color: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  .studio-btn:hover:not(:disabled) {
+    transform: translate(-1.5px, -1.5px);
+    box-shadow: 4.5px 4.5px 0px var(--shadow-ink);
+  }
+
+  .studio-btn:active:not(:disabled) {
+    transform: translate(1.5px, 1.5px);
+    box-shadow: 1px 1px 0px var(--shadow-ink);
+  }
+
+  .studio-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .studio-input {
+    width: 100%;
+    background-color: var(--bg-surface);
+    color: var(--ink);
+    border: 1.5px solid var(--border-ink);
+    border-radius: 0.85rem;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.8125rem;
+    outline: none;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  }
+
+  .studio-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
+  }
+
+  .studio-muted {
+    color: var(--ink-muted);
+  }
+
+  .studio-accent-text {
+    color: var(--accent);
+  }
+
+  .studio-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.22rem 0.6rem;
+    border-radius: 9999px;
+    border: 1.5px solid var(--border-ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .dark .studio-badge {
+    border-color: rgba(255, 255, 255, 0.22);
+  }
 }
 
-::-webkit-scrollbar-track {
-  background: #0f172a;
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) rotate(-1deg); }
+  50% { transform: translateY(-5px) rotate(1deg); }
 }
 
-::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 9999px;
+.animate-float-slow {
+  animation: floatSlow 5.5s ease-in-out infinite;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
+
+.animate-fade-up {
+  animation: fadeInUp 0.26s ease-out both;
+}
+
+/* Print styles for Resume & Certificate export */
+@media print {
+  aside, header, footer, .no-print {
+    display: none !important;
+  }
+  .md\:pl-64 {
+    padding-left: 0 !important;
+  }
+  body, .dot-canvas {
+    background: #FFFFFF !important;
+    color: #111318 !important;
+  }
+  .print-surface {
+    box-shadow: none !important;
+    border: 1px solid #d1d5db !important;
+    background: #FFFFFF !important;
+    color: #111318 !important;
+  }
+}
+
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100, 110, 130, 0.35); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100, 110, 130, 0.6); }

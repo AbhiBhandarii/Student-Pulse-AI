@@ -72,7 +72,9 @@ def test_dashboard_metrics(client, auth_headers):
     assert dash["projects_count"] >= 1
     assert dash["total_skills"] >= 2
     assert dash["career_readiness_score"] > 0
-    assert len(dash["radar_data"]) >= 5
+    assert len(dash["monthly_progress"]) == 6
+    assert len(dash["yearly_progress"]) >= 3
+    assert len(dash["skills_overview"]) >= 2
     assert len(dash["recent_activities"]) >= 1
 
 def test_user_data_isolation(client, auth_headers, second_user_headers):

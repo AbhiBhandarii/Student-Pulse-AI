@@ -1,11 +1,15 @@
 from app.models.models import (
     User,
+    PasswordResetToken,
     StudentProfile,
     Skill,
     StudentSkill,
+    DesiredSkill,
+    PeerConnection,
     AssessmentQuestion,
     Assessment,
     AssessmentAnswer,
+    AssessmentCertificate,
     Project,
     Certification,
     CareerGoal,
@@ -13,20 +17,28 @@ from app.models.models import (
     SkillGapAnalysis,
     LearningRoadmap,
     RoadmapTask,
+    RoadmapNodeProgress,
     InterviewSession,
     InterviewResponse,
     ActivityLog,
-    Resource
+    Resource,
+    PeerLearningPost,
+    PeerLearningUpvote,
+    PeerLearningComment
 )
 
 __all__ = [
     "User",
+    "PasswordResetToken",
     "StudentProfile",
     "Skill",
     "StudentSkill",
+    "DesiredSkill",
+    "PeerConnection",
     "AssessmentQuestion",
     "Assessment",
     "AssessmentAnswer",
+    "AssessmentCertificate",
     "Project",
     "Certification",
     "CareerGoal",
@@ -34,8 +46,12 @@ __all__ = [
     "SkillGapAnalysis",
     "LearningRoadmap",
     "RoadmapTask",
+    "RoadmapNodeProgress",
     "InterviewSession",
     "InterviewResponse",
     "ActivityLog",
-    "Resource"
+    "Resource",
+    "PeerLearningPost",
+    "PeerLearningUpvote",
+    "PeerLearningComment"
 ]

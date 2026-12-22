@@ -7,33 +7,50 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
+      fontFamily: {
+        display: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
+      },
       colors: {
-        brand: {
-          50: '#f0f7ff',
-          100: '#e0effe',
-          200: '#bae0fd',
-          300: '#7cc5fb',
-          400: '#38a5f8',
-          500: '#0e87eb',
-          600: '#026bc9',
-          700: '#0355a3',
-          800: '#074886',
-          900: '#0c3d6f',
-          950: '#082749',
+        cobalt: {
+          50: '#EEF2FF',
+          100: '#DCE3FF',
+          500: '#2B4BFF',
+          600: '#1D3AE0',
+          700: '#142CB8',
         },
-        navy: {
-          800: '#0f172a',
-          900: '#0b1120',
-          950: '#070b14',
+        limepulse: {
+          300: '#D9FC72',
+          400: '#C8FA3C',
+          500: '#B1E619',
         },
-        teal: {
-          400: '#2dd4bf',
-          500: '#14b8a6',
-          600: '#0d9488',
+        coral: {
+          100: '#FFE5DE',
+          500: '#FF5A36',
+          600: '#E6421F',
         },
-        violet: {
-          500: '#8b5cf6',
-          600: '#7c3aed',
+        iris: {
+          100: '#EDE6FF',
+          500: '#7B4DFF',
+          600: '#6433E8',
+        },
+        mint: {
+          100: '#D8FAF1',
+          500: '#00B894',
+          600: '#009678',
+        },
+        paper: {
+          DEFAULT: '#F5F2EA',
+          soft: '#ECE7DA',
+          card: '#FFFFFF',
+        },
+        ink: {
+          DEFAULT: '#111318',
+          muted: '#525766',
+          dark: '#0B0D12',
+          panel: '#131620',
+          line: '#2A3042',
         }
       }
     },

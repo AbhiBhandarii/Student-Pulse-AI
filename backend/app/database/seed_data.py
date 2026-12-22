@@ -17,6 +17,9 @@ DEFAULT_SKILLS = [
     # Core CS
     {"name": "Data Structures & Algorithms", "category": "Computer Science", "description": "Arrays, trees, graphs, sorting, searching, DP, and complexity analysis."},
     {"name": "OOP Concepts", "category": "Computer Science", "description": "Inheritance, encapsulation, polymorphism, abstraction, and design principles."},
+    {"name": "Operating Systems", "category": "Computer Science", "description": "Processes, threads, CPU scheduling, deadlocks, memory management, and paging."},
+    {"name": "Computer Networks", "category": "Computer Science", "description": "OSI model, TCP/IP, HTTP, DNS, routing, and subnetting fundamentals."},
+    {"name": "Software Engineering", "category": "Computer Science", "description": "SDLC, Agile, testing, architecture patterns, and software maintenance."},
     {"name": "System Design", "category": "Computer Science", "description": "Scalability, microservices, load balancing, caching, and database sharding."},
     # Web & Frameworks
     {"name": "React.js", "category": "Web Development", "description": "Component-based UI development with hooks, state, and virtual DOM."},
@@ -30,6 +33,7 @@ DEFAULT_SKILLS = [
     {"name": "REST APIs", "category": "Backend Development", "description": "Architectural principles, HTTP status codes, CRUD endpoints, and JSON."},
     # Database
     {"name": "SQL", "category": "Database", "description": "Structured Query Language for relational database querying and indexing."},
+    {"name": "DBMS", "category": "Database", "description": "Relational modeling, normalization, ER diagrams, ACID transactions, and indexing."},
     {"name": "PostgreSQL", "category": "Database", "description": "Advanced open-source relational database management system."},
     {"name": "MongoDB", "category": "Database", "description": "Document-based NoSQL database for flexible semi-structured data."},
     {"name": "JDBC", "category": "Database", "description": "Java Database Connectivity API for relational databases."},
@@ -95,6 +99,7 @@ DEFAULT_ROLE_REQUIREMENTS = [
     {"role_name": "Backend Developer", "skill_name": "PostgreSQL", "required_level": "Intermediate", "priority": "High", "category": "Technical"},
     {"role_name": "Backend Developer", "skill_name": "REST APIs", "required_level": "Advanced", "priority": "High", "category": "Technical"},
     {"role_name": "Backend Developer", "skill_name": "FastAPI", "required_level": "Intermediate", "priority": "High", "category": "Technical"},
+    {"role_name": "Backend Developer", "skill_name": "Operating Systems", "required_level": "Intermediate", "priority": "Medium", "category": "Computer Science"},
     {"role_name": "Backend Developer", "skill_name": "System Design", "required_level": "Intermediate", "priority": "High", "category": "Technical"},
     {"role_name": "Backend Developer", "skill_name": "Docker", "required_level": "Intermediate", "priority": "Medium", "category": "DevOps"},
     {"role_name": "Backend Developer", "skill_name": "Git & GitHub", "required_level": "Intermediate", "priority": "Medium", "category": "Tools"},
@@ -106,6 +111,15 @@ DEFAULT_ROLE_REQUIREMENTS = [
     {"role_name": "Data Analyst", "skill_name": "NumPy", "required_level": "Intermediate", "priority": "Medium", "category": "Technical"},
     {"role_name": "Data Analyst", "skill_name": "Problem Solving", "required_level": "Intermediate", "priority": "High", "category": "Professional"},
     {"role_name": "Data Analyst", "skill_name": "Communication", "required_level": "Intermediate", "priority": "High", "category": "Professional"},
+
+    # Data Scientist
+    {"role_name": "Data Scientist", "skill_name": "Python", "required_level": "Advanced", "priority": "High", "category": "Technical"},
+    {"role_name": "Data Scientist", "skill_name": "SQL", "required_level": "Intermediate", "priority": "High", "category": "Technical"},
+    {"role_name": "Data Scientist", "skill_name": "Pandas", "required_level": "Advanced", "priority": "High", "category": "Technical"},
+    {"role_name": "Data Scientist", "skill_name": "NumPy", "required_level": "Advanced", "priority": "High", "category": "Technical"},
+    {"role_name": "Data Scientist", "skill_name": "Machine Learning", "required_level": "Advanced", "priority": "High", "category": "AI / ML"},
+    {"role_name": "Data Scientist", "skill_name": "Scikit-Learn", "required_level": "Intermediate", "priority": "High", "category": "AI / ML"},
+    {"role_name": "Data Scientist", "skill_name": "Communication", "required_level": "Intermediate", "priority": "Medium", "category": "Professional"},
 
     # AI/ML Engineer
     {"role_name": "AI/ML Engineer", "skill_name": "Python", "required_level": "Advanced", "priority": "High", "category": "Technical"},
@@ -120,6 +134,8 @@ DEFAULT_ROLE_REQUIREMENTS = [
     # Software Engineer
     {"role_name": "Software Engineer", "skill_name": "Data Structures & Algorithms", "required_level": "Advanced", "priority": "High", "category": "Technical"},
     {"role_name": "Software Engineer", "skill_name": "OOP Concepts", "required_level": "Advanced", "priority": "High", "category": "Technical"},
+    {"role_name": "Software Engineer", "skill_name": "Operating Systems", "required_level": "Intermediate", "priority": "High", "category": "Computer Science"},
+    {"role_name": "Software Engineer", "skill_name": "Computer Networks", "required_level": "Intermediate", "priority": "Medium", "category": "Computer Science"},
     {"role_name": "Software Engineer", "skill_name": "SQL", "required_level": "Intermediate", "priority": "High", "category": "Technical"},
     {"role_name": "Software Engineer", "skill_name": "REST APIs", "required_level": "Intermediate", "priority": "High", "category": "Technical"},
     {"role_name": "Software Engineer", "skill_name": "System Design", "required_level": "Intermediate", "priority": "High", "category": "Technical"},
@@ -177,12 +193,7 @@ DEFAULT_QUESTIONS = [
         "category": "Data Structures and Algorithms",
         "skill_tag": "Data Structures & Algorithms",
         "question_text": "What is the average time complexity of searching for an element in a balanced Binary Search Tree (BST)?",
-        "options": [
-            "O(1)",
-            "O(log N)",
-            "O(N)",
-            "O(N log N)"
-        ],
+        "options": ["O(1)", "O(log N)", "O(N)", "O(N log N)"],
         "correct_answer": "O(log N)",
         "explanation": "In a balanced BST like an AVL or Red-Black tree, the tree height is bounded by log2(N), making search O(log N).",
         "difficulty": "Intermediate"
@@ -191,12 +202,7 @@ DEFAULT_QUESTIONS = [
         "category": "Data Structures and Algorithms",
         "skill_tag": "Data Structures & Algorithms",
         "question_text": "Which data structure operates on a Last In, First Out (LIFO) order?",
-        "options": [
-            "Queue",
-            "Stack",
-            "Linked List",
-            "Binary Heap"
-        ],
+        "options": ["Queue", "Stack", "Linked List", "Binary Heap"],
         "correct_answer": "Stack",
         "explanation": "A stack pushes and pops elements from the top, strictly following LIFO behavior.",
         "difficulty": "Beginner"
@@ -205,12 +211,7 @@ DEFAULT_QUESTIONS = [
         "category": "Data Structures and Algorithms",
         "skill_tag": "Data Structures & Algorithms",
         "question_text": "What is the worst-case time complexity of QuickSort?",
-        "options": [
-            "O(N log N)",
-            "O(N)",
-            "O(N^2)",
-            "O(2^N)"
-        ],
+        "options": ["O(N log N)", "O(N)", "O(N^2)", "O(2^N)"],
         "correct_answer": "O(N^2)",
         "explanation": "When unbalanced pivots are repeatedly chosen (e.g., already sorted array with naive pivot), QuickSort degrades to O(N^2).",
         "difficulty": "Intermediate"
@@ -221,28 +222,58 @@ DEFAULT_QUESTIONS = [
         "category": "Database Management",
         "skill_tag": "SQL",
         "question_text": "Which SQL clause is used to filter records resulting from an aggregate function like COUNT() or AVG()?",
-        "options": [
-            "WHERE",
-            "HAVING",
-            "GROUP BY",
-            "ORDER BY"
-        ],
+        "options": ["WHERE", "HAVING", "GROUP BY", "ORDER BY"],
         "correct_answer": "HAVING",
         "explanation": "WHERE filters rows before aggregation; HAVING filters groups after aggregation.",
         "difficulty": "Intermediate"
     },
     {
         "category": "Database Management",
-        "skill_tag": "SQL",
+        "skill_tag": "DBMS",
         "question_text": "What does the 'A' in ACID properties of relational database transactions represent?",
-        "options": [
-            "Accuracy",
-            "Atomicity",
-            "Availability",
-            "Authentication"
-        ],
+        "options": ["Accuracy", "Atomicity", "Availability", "Authentication"],
         "correct_answer": "Atomicity",
         "explanation": "Atomicity ensures that all statements within a transaction succeed completely or roll back entirely ('all-or-nothing').",
+        "difficulty": "Beginner"
+    },
+
+    # Operating Systems
+    {
+        "category": "Operating Systems",
+        "skill_tag": "Operating Systems",
+        "question_text": "Which of the following is NOT one of Coffman's four necessary conditions for a deadlock?",
+        "options": ["Mutual Exclusion", "Hold and Wait", "Preemption", "Circular Wait"],
+        "correct_answer": "Preemption",
+        "explanation": "Deadlock requires *No* Preemption along with Mutual Exclusion, Hold and Wait, and Circular Wait.",
+        "difficulty": "Intermediate"
+    },
+    {
+        "category": "Operating Systems",
+        "skill_tag": "Operating Systems",
+        "question_text": "What problem does paging in virtual memory primarily solve?",
+        "options": ["Internal fragmentation", "External fragmentation", "CPU starvation", "Thrashing"],
+        "correct_answer": "External fragmentation",
+        "explanation": "Paging divides physical and logical memory into fixed-size frames and pages, eliminating external fragmentation.",
+        "difficulty": "Beginner"
+    },
+
+    # Computer Networks
+    {
+        "category": "Computer Networks",
+        "skill_tag": "Computer Networks",
+        "question_text": "Which layer of the OSI model is responsible for logical addressing (IP) and routing packets between networks?",
+        "options": ["Data Link Layer", "Network Layer", "Transport Layer", "Session Layer"],
+        "correct_answer": "Network Layer",
+        "explanation": "The Network Layer (Layer 3) handles IP addressing and routing across interconnected networks.",
+        "difficulty": "Beginner"
+    },
+    {
+        "category": "Computer Networks",
+        "skill_tag": "Computer Networks",
+        "question_text": "Which protocol provides reliable, ordered, connection-oriented delivery using a three-way handshake?",
+        "options": ["UDP", "ICMP", "TCP", "ARP"],
+        "correct_answer": "TCP",
+        "explanation": "TCP establishes connections via SYN, SYN-ACK, ACK and guarantees reliable, ordered byte streams.",
         "difficulty": "Beginner"
     },
 
@@ -265,12 +296,7 @@ DEFAULT_QUESTIONS = [
         "category": "Web Development",
         "skill_tag": "REST APIs",
         "question_text": "Which HTTP method should be idempotent and used to replace an entire resource representation?",
-        "options": [
-            "POST",
-            "PUT",
-            "PATCH",
-            "DELETE"
-        ],
+        "options": ["POST", "PUT", "PATCH", "DELETE"],
         "correct_answer": "PUT",
         "explanation": "PUT is idempotent and replaces the target resource, while PATCH modifies partial fields and POST creates new subordinate resources.",
         "difficulty": "Intermediate"
@@ -295,12 +321,7 @@ DEFAULT_QUESTIONS = [
         "category": "Software Engineering",
         "skill_tag": "Git & GitHub",
         "question_text": "Which Git command integrates changes from a feature branch by re-applying commits on top of another branch?",
-        "options": [
-            "git merge --no-ff",
-            "git rebase",
-            "git stash",
-            "git cherry-pick --all"
-        ],
+        "options": ["git merge --no-ff", "git rebase", "git stash", "git cherry-pick --all"],
         "correct_answer": "git rebase",
         "explanation": "Rebase replays local commits on top of the target base branch to produce a clean, linear commit history.",
         "difficulty": "Intermediate"
@@ -325,12 +346,7 @@ DEFAULT_QUESTIONS = [
         "category": "Artificial Intelligence / Machine Learning",
         "skill_tag": "Scikit-Learn",
         "question_text": "Which metric is most appropriate for evaluating a classification model on an imbalanced dataset?",
-        "options": [
-            "Raw Accuracy",
-            "F1-Score / PR-AUC",
-            "Mean Squared Error",
-            "R-squared Score"
-        ],
+        "options": ["Raw Accuracy", "F1-Score / PR-AUC", "Mean Squared Error", "R-squared Score"],
         "correct_answer": "F1-Score / PR-AUC",
         "explanation": "Accuracy can be deceptively high if the majority class dominates; precision, recall, and F1-score evaluate both classes fairly.",
         "difficulty": "Intermediate"
@@ -370,7 +386,176 @@ DEFAULT_QUESTIONS = [
 ]
 
 DEFAULT_RESOURCES = [
-    # Java
+    # --- Verified YouTube Playlists from Famous Instructors ---
+    {
+        "title": "Operating System Full Playlist (Complete OS)",
+        "skill_category": "Computer Science",
+        "skill_name": "Operating Systems",
+        "resource_type": "YouTube Playlist",
+        "url": "https://www.youtube.com/playlist?list=PLxCzCOWd7aiGz9donHRrE9I3Mwn6XdP8p",
+        "difficulty": "Beginner",
+        "description": "Most popular OS playlist covering processes, CPU scheduling, deadlocks, memory management, paging, and disk scheduling for exams & placements.",
+        "instructor": "Gate Smashers",
+        "language": "Hindi / Hinglish",
+        "is_youtube": True
+    },
+    {
+        "title": "DBMS Full Playlist (Database Management System)",
+        "skill_category": "Database",
+        "skill_name": "DBMS",
+        "resource_type": "YouTube Playlist",
+        "url": "https://www.youtube.com/playlist?list=PLxCzCOWd7aiFAN6I8CuViBuCdJgiOkT2Y",
+        "difficulty": "Beginner",
+        "description": "Complete DBMS playlist covering ER modeling, normalization, SQL queries, indexing, transactions, and concurrency control.",
+        "instructor": "Gate Smashers",
+        "language": "Hindi / Hinglish",
+        "is_youtube": True
+    },
+    {
+        "title": "SQL & DBMS Complete Tutorial Playlist",
+        "skill_category": "Database",
+        "skill_name": "SQL",
+        "resource_type": "YouTube Playlist",
+        "url": "https://www.youtube.com/playlist?list=PLxCzCOWd7aiFAN6I8CuViBuCdJgiOkT2Y",
+        "difficulty": "Beginner",
+        "description": "Learn relational databases, joins, subqueries, ACID properties, and interview-ready SQL concepts.",
+        "instructor": "Gate Smashers",
+        "language": "Hindi / Hinglish",
+        "is_youtube": True
+    },
+    {
+        "title": "Computer Networks Complete Playlist",
+        "skill_category": "Computer Science",
+        "skill_name": "Computer Networks",
+        "resource_type": "YouTube Playlist",
+        "url": "https://www.youtube.com/playlist?list=PLxCzCOWd7aiGFBD2-2joCpWOLUrDLvVV_",
+        "difficulty": "Beginner",
+        "description": "OSI model, TCP/IP, subnetting, DNS, HTTP, routing algorithms, and placement interview essentials.",
+        "instructor": "Gate Smashers",
+        "language": "Hindi / Hinglish",
+        "is_youtube": True
+    },
+    {
+        "title": "Software Engineering Full Playlist",
+        "skill_category": "Computer Science",
+        "skill_name": "Software Engineering",
+        "resource_type": "YouTube Playlist",
+        "url": "https://www.youtube.com/playlist?list=PLxCzCOWd7aiEed7SKZBnC6ypFDWYLRvB2",
+        "difficulty": "Beginner",
+        "description": "SDLC models, Agile, SRS, cohesion & coupling, software testing, and project management.",
+        "instructor": "Gate Smashers",
+        "language": "Hindi / Hinglish",
+        "is_youtube": True
+    },
+    {
+        "title": "Striver's A2Z DSA Course Playlist (Placements)",
+        "skill_category": "Computer Science",
+        "skill_name": "Data Structures & Algorithms",
+        "resource_type": "YouTube Playlist",
+        "url": "https://www.youtube.com/playlist?list=PLgUwDviBIf0oF6QL8m22w1hIDC1vJ_BHz",
+        "difficulty": "Intermediate",
+        "description": "Step-by-step A2Z Data Structures & Algorithms series from basics to dynamic programming and graphs.",
+        "instructor": "Striver (take U forward)",
+        "language": "English",
+        "is_youtube": True
+    },
+    {
+        "title": "Algorithms & Complexity Complete Playlist",
+        "skill_category": "Computer Science",
+        "skill_name": "Data Structures & Algorithms",
+        "resource_type": "YouTube Playlist",
+        "url": "https://www.youtube.com/playlist?list=PLDN4rrl48XKpZkf03iYFl-O29szjTrs_O",
+        "difficulty": "Intermediate",
+        "description": "Classic whiteboard lectures on asymptotic notation, recurrence relations, greedy, DP, and graph algorithms.",
+        "instructor": "Abdul Bari",
+        "language": "English",
+        "is_youtube": True
+    },
+    {
+        "title": "Java + DSA + Interview Preparation Playlist",
+        "skill_category": "Programming",
+        "skill_name": "Core Java",
+        "resource_type": "YouTube Playlist",
+        "url": "https://www.youtube.com/playlist?list=PL9gnSGHSqcnr_DxHsP7AW9ftq0AtAyYqJ",
+        "difficulty": "Beginner",
+        "description": "Complete beginner-to-interview Java bootcamp covering syntax, OOP, collections, and problem solving.",
+        "instructor": "Kunal Kushwaha",
+        "language": "English",
+        "is_youtube": True
+    },
+    {
+        "title": "OOP Concepts with Java Bootcamp Playlist",
+        "skill_category": "Computer Science",
+        "skill_name": "OOP Concepts",
+        "resource_type": "YouTube Playlist",
+        "url": "https://www.youtube.com/playlist?list=PL9gnSGHSqcnr_DxHsP7AW9ftq0AtAyYqJ",
+        "difficulty": "Beginner",
+        "description": "Dedicated OOP modules covering encapsulation, inheritance, polymorphism, abstraction, and interfaces.",
+        "instructor": "Kunal Kushwaha",
+        "language": "English",
+        "is_youtube": True
+    },
+    {
+        "title": "Spring 6 & Spring Boot Tutorial for Beginners",
+        "skill_category": "Backend Development",
+        "skill_name": "Spring Boot",
+        "resource_type": "YouTube Playlist",
+        "url": "https://www.youtube.com/playlist?list=PLsyeobzWxl7qbKoSgR5ub6jolI8-ocxCF",
+        "difficulty": "Intermediate",
+        "description": "Hands-on Spring Framework, dependency injection, Spring Boot REST APIs, and Spring Data JPA.",
+        "instructor": "Telusko",
+        "language": "English",
+        "is_youtube": True
+    },
+    {
+        "title": "Python Programming Beginner Tutorials Playlist",
+        "skill_category": "Programming",
+        "skill_name": "Python",
+        "resource_type": "YouTube Playlist",
+        "url": "https://www.youtube.com/playlist?list=PL-osiE80TeTskrapNbzXhwoFUiLCjGgY7",
+        "difficulty": "Beginner",
+        "description": "Clean, practical Python lessons covering data types, functions, OOP, virtual environments, and best practices.",
+        "instructor": "Corey Schafer",
+        "language": "English",
+        "is_youtube": True
+    },
+    {
+        "title": "Chai aur JavaScript Complete Series",
+        "skill_category": "Programming",
+        "skill_name": "JavaScript",
+        "resource_type": "YouTube Playlist",
+        "url": "https://www.youtube.com/playlist?list=PLu71SKxNbfoBuX3f4EOACle2y-tRC5Q37",
+        "difficulty": "Beginner",
+        "description": "In-depth JavaScript mastery: execution context, closures, DOM, promises, async/await, and OOP.",
+        "instructor": "Chai aur Code (Hitesh Choudhary)",
+        "language": "Hindi / Hinglish",
+        "is_youtube": True
+    },
+    {
+        "title": "React.js Complete Tutorials Playlist",
+        "skill_category": "Web Development",
+        "skill_name": "React.js",
+        "resource_type": "YouTube Playlist",
+        "url": "https://www.youtube.com/playlist?list=PLu0W_9lII9agx66oZnT6IyhcMIbUMNMdt",
+        "difficulty": "Beginner",
+        "description": "Project-based React.js playlist covering components, props, state, hooks, routing, and API integration.",
+        "instructor": "CodeWithHarry",
+        "language": "Hindi / Hinglish",
+        "is_youtube": True
+    },
+    {
+        "title": "Machine Learning Visual Intuition Playlist",
+        "skill_category": "AI / ML",
+        "skill_name": "Machine Learning",
+        "resource_type": "YouTube Playlist",
+        "url": "https://www.youtube.com/playlist?list=PLblh5JKOoLUICTaGLRoHQDuF_7q2GfuJF",
+        "difficulty": "Beginner",
+        "description": "Crystal-clear visual explanations of regression, classification, trees, boosting, SVM, and evaluation metrics.",
+        "instructor": "StatQuest with Josh Starmer",
+        "language": "English",
+        "is_youtube": True
+    },
+    # --- Official Documentation & Practice ---
     {
         "title": "Oracle Official Java Tutorials & Documentation",
         "skill_category": "Programming",
@@ -378,7 +563,10 @@ DEFAULT_RESOURCES = [
         "resource_type": "Documentation",
         "url": "https://docs.oracle.com/javase/tutorial/",
         "difficulty": "Beginner",
-        "description": "Comprehensive official guides to Java fundamentals, OOP, collections, and concurrency."
+        "description": "Comprehensive official guides to Java fundamentals, OOP, collections, and concurrency.",
+        "instructor": "Oracle Docs",
+        "language": "English",
+        "is_youtube": False
     },
     {
         "title": "Spring Boot Reference Documentation & Guides",
@@ -387,9 +575,11 @@ DEFAULT_RESOURCES = [
         "resource_type": "Documentation",
         "url": "https://spring.io/guides",
         "difficulty": "Intermediate",
-        "description": "Official Spring guides for building REST APIs, data access with Spring Data JPA, and security."
+        "description": "Official Spring guides for building REST APIs, data access with Spring Data JPA, and security.",
+        "instructor": "Spring Team",
+        "language": "English",
+        "is_youtube": False
     },
-    # Python
     {
         "title": "Python 3 Official Documentation & Tutorial",
         "skill_category": "Programming",
@@ -397,7 +587,10 @@ DEFAULT_RESOURCES = [
         "resource_type": "Documentation",
         "url": "https://docs.python.org/3/tutorial/",
         "difficulty": "Beginner",
-        "description": "Complete authoritative walkthrough of Python data structures, standard library, and modules."
+        "description": "Complete authoritative walkthrough of Python data structures, standard library, and modules.",
+        "instructor": "Python.org",
+        "language": "English",
+        "is_youtube": False
     },
     {
         "title": "FastAPI Interactive Documentation & Tutorial",
@@ -406,9 +599,11 @@ DEFAULT_RESOURCES = [
         "resource_type": "Documentation",
         "url": "https://fastapi.tiangolo.com/tutorial/",
         "difficulty": "Beginner",
-        "description": "Official FastAPI guide covering path parameters, Pydantic validation, dependency injection, and security."
+        "description": "Official FastAPI guide covering path parameters, Pydantic validation, dependency injection, and security.",
+        "instructor": "Tiangolo",
+        "language": "English",
+        "is_youtube": False
     },
-    # Web & React
     {
         "title": "React Official Documentation (react.dev)",
         "skill_category": "Web Development",
@@ -416,7 +611,10 @@ DEFAULT_RESOURCES = [
         "resource_type": "Documentation",
         "url": "https://react.dev/learn",
         "difficulty": "Intermediate",
-        "description": "Interactive modern React documentation explaining component architecture, state management, and hooks."
+        "description": "Interactive modern React documentation explaining component architecture, state management, and hooks.",
+        "instructor": "React Team",
+        "language": "English",
+        "is_youtube": False
     },
     {
         "title": "MDN Web Docs: JavaScript Fundamentals",
@@ -425,17 +623,22 @@ DEFAULT_RESOURCES = [
         "resource_type": "Tutorial",
         "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
         "difficulty": "Beginner",
-        "description": "Mozilla Developer Network's industry-standard reference for JavaScript semantics and web APIs."
+        "description": "Mozilla Developer Network's industry-standard reference for JavaScript semantics and web APIs.",
+        "instructor": "Mozilla MDN",
+        "language": "English",
+        "is_youtube": False
     },
-    # Data Structures & Algorithms
     {
-        "title": "LeetCode Algorithmic Practice & Curated Blind 75",
+        "title": "LeetCode Algorithmic Practice & Problemset",
         "skill_category": "Computer Science",
         "skill_name": "Data Structures & Algorithms",
         "resource_type": "Practice",
         "url": "https://leetcode.com/problemset/",
         "difficulty": "Intermediate",
-        "description": "Curated coding challenges covering arrays, two-pointers, trees, graphs, and dynamic programming."
+        "description": "Curated coding challenges covering arrays, two-pointers, trees, graphs, and dynamic programming.",
+        "instructor": "LeetCode",
+        "language": "English",
+        "is_youtube": False
     },
     {
         "title": "NeetCode DSA Roadmap & Problem Walkthroughs",
@@ -444,9 +647,11 @@ DEFAULT_RESOURCES = [
         "resource_type": "Video",
         "url": "https://neetcode.io/roadmap",
         "difficulty": "Intermediate",
-        "description": "Structured visual roadmap and video explanations for mastering software engineering technical interviews."
+        "description": "Structured visual roadmap and video explanations for mastering software engineering technical interviews.",
+        "instructor": "NeetCode",
+        "language": "English",
+        "is_youtube": False
     },
-    # Database
     {
         "title": "PostgreSQL Official Documentation",
         "skill_category": "Database",
@@ -454,9 +659,11 @@ DEFAULT_RESOURCES = [
         "resource_type": "Documentation",
         "url": "https://www.postgresql.org/docs/",
         "difficulty": "Intermediate",
-        "description": "In-depth guide to relational schema design, indexing, transactions, and performance tuning."
+        "description": "In-depth guide to relational schema design, indexing, transactions, and performance tuning.",
+        "instructor": "PostgreSQL Group",
+        "language": "English",
+        "is_youtube": False
     },
-    # AI / ML
     {
         "title": "Scikit-Learn User Guide & ML Tutorials",
         "skill_category": "AI / ML",
@@ -464,7 +671,10 @@ DEFAULT_RESOURCES = [
         "resource_type": "Documentation",
         "url": "https://scikit-learn.org/stable/user_guide.html",
         "difficulty": "Intermediate",
-        "description": "Authoritative guide to data preprocessing, cross-validation, hyperparameter tuning, and ML estimators."
+        "description": "Authoritative guide to data preprocessing, cross-validation, hyperparameter tuning, and ML estimators.",
+        "instructor": "Scikit-Learn Team",
+        "language": "English",
+        "is_youtube": False
     }
 ]
 
@@ -503,11 +713,15 @@ def seed_database(db: Session):
             ))
     db.commit()
 
-    # Seed Resources
+    # Seed / Enrich Resources
     for res in DEFAULT_RESOURCES:
         existing = db.query(Resource).filter(
             Resource.title == res["title"]
         ).first()
         if not existing:
             db.add(Resource(**res))
+        else:
+            existing.instructor = res.get("instructor", existing.instructor or "")
+            existing.language = res.get("language", existing.language or "English")
+            existing.is_youtube = res.get("is_youtube", existing.is_youtube or False)
     db.commit()

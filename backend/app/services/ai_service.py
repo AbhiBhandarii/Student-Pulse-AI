@@ -7,8 +7,7 @@ from app.core.config import settings
 class AIService:
     def __init__(self):
         self.api_key = settings.GEMINI_API_KEY or os.environ.get("GEMINI_API_KEY", "")
-        # Use gemini-2.5-flash or gemini-1.5-flash as default modern Gemini models
-        self.model = "gemini-1.5-flash"
+        self.model = settings.GEMINI_MODEL or os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
         self.endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
 
     @property
@@ -19,7 +18,10 @@ class AIService:
         if not self.is_available:
             return None
 
-        url = f"{self.endpoint}?key={self.api_key}"
+        headers = {
+            "Content-Type": "application/json",
+            "x-goog-api-key": self.api_key.strip(),
+        }
         payload = {
             "contents": [
                 {
@@ -27,7 +29,6 @@ class AIService:
                 }
             ],
             "generationConfig": {
-                "temperature": 0.2,
                 "maxOutputTokens": 2048,
                 "responseMimeType": "application/json"
             }
@@ -39,7 +40,7 @@ class AIService:
 
         try:
             async with httpx.AsyncClient(timeout=20.0) as client:
-                response = await client.post(url, json=payload)
+                response = await client.post(self.endpoint, headers=headers, json=payload)
                 if response.status_code == 200:
                     data = response.json()
                     candidates = data.get("candidates", [])
@@ -47,9 +48,16 @@ class AIService:
                         parts = candidates[0]["content"].get("parts", [])
                         if parts and "text" in parts[0]:
                             return parts[0]["text"]
+                else:
+                    print(
+                        f"[AIService Warning] Gemini API returned HTTP {response.status_code} "
+                        f"for model '{self.model}'. Falling back to deterministic rules."
+                    )
         except Exception as e:
-            # Safe failure fallback - never crash if Gemini is unreachable
-            print(f"[AIService Warning] Gemini call failed: {e}. Falling back to deterministic rules.")
+            print(
+                f"[AIService Warning] Gemini call failed ({type(e).__name__}). "
+                "Falling back to deterministic rules."
+            )
             return None
         return None
 
@@ -79,6 +87,7 @@ Respond with JSON:
             try:
                 parsed = json.loads(raw_json)
                 if "insights" in parsed:
+                    parsed["is_fallback"] = False
                     return parsed
             except Exception:
                 pass
@@ -91,7 +100,7 @@ Respond with JSON:
         fallback_insight = (
             f"For the {role} career pathway, your foundational strengths provide a solid base. "
             f"{missing_desc} {improving_desc} "
-            f"Focus on practical project implementation and verified technical assessments to demonstrate readiness."
+            f"Focus on practical project implementation, YouTube instructor playlists, and verified technical assessments to demonstrate readiness."
         )
         return {
             "insights": fallback_insight.strip(),
@@ -142,7 +151,6 @@ Provide an objective evaluation. Respond ONLY in valid JSON:
 
         # Transparent rule-based fallback evaluation
         words = len(student_answer.strip().split())
-        score = 65.0
         if words < 10:
             score = 30.0
             feedback = "Answer is too brief. Please elaborate on core principles, lifecycle, and practical use cases."
@@ -164,7 +172,7 @@ Provide an objective evaluation. Respond ONLY in valid JSON:
             "feedback": feedback,
             "strengths": strengths,
             "missing_concepts": missing,
-            "improved_answer": f"In a professional {role} interview for this topic, explain definition, underlying mechanism, trade-offs, and a concrete example: '{question}'.",
+            "improved_answer": f"In a professional {role} interview for this topic, explain the definition, underlying mechanism, trade-offs, and a concrete example addressing: '{question}'.",
             "is_fallback": True
         }
 

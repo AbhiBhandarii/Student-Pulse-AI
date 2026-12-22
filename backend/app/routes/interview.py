@@ -1,32 +1,41 @@
-from typing import List, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import List, Dict, Any, Optional
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
-from app.models.models import User, InterviewSession, InterviewResponse
+from app.models.models import User, InterviewSession
 from app.schemas.schemas import (
     InterviewGenerateRequest,
     InterviewQuestionItem,
     InterviewEvaluateRequest,
-    InterviewEvaluationResponse
 )
 from app.services.interview_service import (
+    EXPERIENCE_LEVELS,
     get_interview_questions,
-    evaluate_answer
+    evaluate_answer,
+    analyze_session_communication,
 )
 
 router = APIRouter(prefix="/interview", tags=["Interview Preparation"])
 
+class SessionReportRequest(BaseModel):
+    experience: str = "0 (Student / Fresher)"
+    answers: List[Dict[str, str]]
+
+@router.get("/experience-levels")
+def get_experience_levels():
+    return {"levels": EXPERIENCE_LEVELS}
+
 @router.post("/generate", response_model=List[InterviewQuestionItem])
 def generate_questions(request: InterviewGenerateRequest):
-    questions = get_interview_questions(
+    return get_interview_questions(
         target_role=request.target_role,
         category=request.category,
         difficulty=request.difficulty
     )
-    return questions
 
-@router.post("/evaluate", response_model=InterviewEvaluationResponse)
+@router.post("/evaluate")
 async def evaluate_interview_response(
     request: InterviewEvaluateRequest,
     current_user: User = Depends(get_current_user),
@@ -42,14 +51,23 @@ async def evaluate_interview_response(
         db=db,
         session_id=request.session_id
     )
-    return InterviewEvaluationResponse(
-        score=evaluation["score"],
-        feedback=evaluation["feedback"],
-        strengths=evaluation["strengths"],
-        missing_concepts=evaluation["missing_concepts"],
-        improved_answer=evaluation["improved_answer"],
-        is_fallback=evaluation.get("is_fallback", False)
-    )
+    return {
+        "score": evaluation["score"],
+        "feedback": evaluation["feedback"],
+        "strengths": evaluation["strengths"],
+        "missing_concepts": evaluation["missing_concepts"],
+        "improved_answer": evaluation["improved_answer"],
+        "is_fallback": evaluation.get("is_fallback", False),
+        "session_id": evaluation.get("session_id"),
+        "next_question": evaluation.get("next_question"),
+    }
+
+@router.post("/session-report")
+def get_session_communication_report(
+    req: SessionReportRequest,
+    current_user: User = Depends(get_current_user)
+):
+    return analyze_session_communication(answers=req.answers, experience=req.experience)
 
 @router.get("/history")
 def get_interview_history(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):

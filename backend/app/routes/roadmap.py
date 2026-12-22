@@ -1,19 +1,85 @@
 import json
-from typing import List, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
-from app.models.models import User, LearningRoadmap, RoadmapTask, CareerGoal, ActivityLog
+from app.models.models import (
+    User, LearningRoadmap, RoadmapTask, RoadmapNodeProgress, CareerGoal, ActivityLog
+)
 from app.schemas.schemas import (
     RoadmapResponse,
     RoadmapTaskResponse,
     RoadmapTaskUpdate
 )
 from app.services.roadmap import generate_roadmap_for_student
+from app.services.roadmap_sh import get_available_roadmap_skills, build_roadmap_tree
 
 router = APIRouter(prefix="/roadmap", tags=["Learning Roadmap"])
 
+class NodeProgressUpdate(BaseModel):
+    skill_key: str
+    node_id: str
+    status: str  # Not Started, In Progress, Done
+
+@router.get("/skills")
+def list_roadmap_skills():
+    return {"skills": get_available_roadmap_skills()}
+
+@router.get("/tree")
+def get_roadmap_tree(
+    skill: str = Query(default="Operating Systems"),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    rows = db.query(RoadmapNodeProgress).filter(
+        RoadmapNodeProgress.user_id == current_user.id
+    ).all()
+    progress_map = {r.node_id: r.status for r in rows}
+    return build_roadmap_tree(skill, progress_map)
+
+@router.put("/tree/node")
+def update_roadmap_node(
+    req: NodeProgressUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    allowed = {"Not Started", "In Progress", "Done"}
+    if req.status not in allowed:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid status.")
+
+    row = db.query(RoadmapNodeProgress).filter(
+        RoadmapNodeProgress.user_id == current_user.id,
+        RoadmapNodeProgress.skill_key == req.skill_key,
+        RoadmapNodeProgress.node_id == req.node_id
+    ).first()
+
+    if row:
+        row.status = req.status
+    else:
+        row = RoadmapNodeProgress(
+            user_id=current_user.id,
+            skill_key=req.skill_key,
+            node_id=req.node_id,
+            status=req.status
+        )
+        db.add(row)
+
+    if req.status == "Done":
+        db.add(ActivityLog(
+            user_id=current_user.id,
+            activity_type="Roadmap",
+            description=f"Completed roadmap node '{req.node_id}' in {req.skill_key}."
+        ))
+    db.commit()
+
+    rows = db.query(RoadmapNodeProgress).filter(
+        RoadmapNodeProgress.user_id == current_user.id
+    ).all()
+    progress_map = {r.node_id: r.status for r in rows}
+    return build_roadmap_tree(req.skill_key, progress_map)
+
+# --- Legacy Role-Based Roadmap Endpoints (preserved for compatibility & tests) ---
 def _format_roadmap(roadmap: LearningRoadmap) -> RoadmapResponse:
     tasks = roadmap.tasks or []
     completed = sum(1 for t in tasks if t.status == "Completed")
@@ -63,7 +129,6 @@ def get_current_roadmap(
     roadmap = query.order_by(LearningRoadmap.created_at.desc()).first()
 
     if not roadmap:
-        # Determine target role
         target_role = role
         if not target_role:
             goal = db.query(CareerGoal).filter(CareerGoal.user_id == current_user.id).order_by(CareerGoal.created_at.desc()).first()
@@ -75,10 +140,11 @@ def get_current_roadmap(
 @router.post("/generate", response_model=RoadmapResponse)
 def generate_roadmap(
     target_role: str = "Full Stack Developer",
+    regenerate: bool = False,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    roadmap = generate_roadmap_for_student(current_user.id, target_role, db)
+    roadmap = generate_roadmap_for_student(current_user.id, target_role, db, regenerate=regenerate)
     return _format_roadmap(roadmap)
 
 @router.put("/tasks/{id}", response_model=RoadmapTaskResponse)
@@ -92,35 +158,24 @@ def update_task_status(
         RoadmapTask.id == id,
         LearningRoadmap.user_id == current_user.id
     ).first()
-
     if not task:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Roadmap task not found.")
-
     task.status = update.status
-    log = ActivityLog(
+    db.add(ActivityLog(
         user_id=current_user.id,
         activity_type="Roadmap",
         description=f"Updated roadmap task '{task.title}' to '{update.status}'."
-    )
-    db.add(log)
+    ))
     db.commit()
     db.refresh(task)
-
     resources = []
     if task.resources_json:
         try:
             resources = json.loads(task.resources_json)
         except Exception:
             resources = []
-
     return RoadmapTaskResponse(
-        id=task.id,
-        phase=task.phase,
-        title=task.title,
-        description=task.description,
-        priority=task.priority,
-        duration_weeks=task.duration_weeks,
-        due_date=task.due_date or "",
-        status=task.status,
-        resources=resources
+        id=task.id, phase=task.phase, title=task.title, description=task.description,
+        priority=task.priority, duration_weeks=task.duration_weeks, due_date=task.due_date or "",
+        status=task.status, resources=resources
     )

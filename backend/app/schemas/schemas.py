@@ -8,6 +8,10 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=6)
     college: Optional[str] = ""
+    college_id: Optional[str] = ""
+    college_country: Optional[str] = ""
+    college_website: Optional[str] = ""
+    department: Optional[str] = ""
     degree: Optional[str] = ""
     semester: Optional[str] = ""
     graduation_year: Optional[int] = 2026
@@ -36,6 +40,10 @@ class UserResponse(BaseModel):
 class ProfileUpdate(BaseModel):
     name: Optional[str] = None
     college: Optional[str] = None
+    college_id: Optional[str] = None
+    college_country: Optional[str] = None
+    college_website: Optional[str] = None
+    department: Optional[str] = None
     degree: Optional[str] = None
     semester: Optional[str] = None
     graduation_year: Optional[int] = None
@@ -49,6 +57,10 @@ class ProfileResponse(BaseModel):
     name: str
     email: str
     college: str
+    college_id: Optional[str] = ""
+    college_country: Optional[str] = ""
+    college_website: Optional[str] = ""
+    department: Optional[str] = ""
     degree: str
     semester: str
     graduation_year: int
@@ -70,10 +82,14 @@ class SkillResponse(BaseModel):
 class StudentSkillCreate(BaseModel):
     skill_name: str
     category: Optional[str] = "Technical"
-    self_reported_level: str = "Beginner"  # Beginner, Intermediate, Advanced
+    self_reported_level: str = "Beginner"
+    is_shareable: Optional[bool] = True
+    learning_note: Optional[str] = ""
 
 class StudentSkillUpdate(BaseModel):
-    self_reported_level: str
+    self_reported_level: Optional[str] = None
+    is_shareable: Optional[bool] = None
+    learning_note: Optional[str] = None
 
 class StudentSkillResponse(BaseModel):
     id: int
@@ -82,6 +98,8 @@ class StudentSkillResponse(BaseModel):
     category: str
     self_reported_level: str
     assessment_score: Optional[float] = None
+    is_shareable: bool = True
+    learning_note: Optional[str] = ""
     updated_at: datetime
     model_config = ConfigDict(from_attributes=True)
 
@@ -178,12 +196,13 @@ class SkillGapRequest(BaseModel):
 class SkillGapAnalysisItem(BaseModel):
     skill_name: str
     category: str
-    status: str  # 'Strong', 'Needs Improvement', 'Missing'
+    status: str
     student_level: Optional[str] = None
     required_level: str
     priority: str
     assessment_score: Optional[float] = None
     gap_reason: str
+    recommended_videos: List[Dict[str, Any]] = []
 
 class SkillGapResponse(BaseModel):
     target_role: str
@@ -210,7 +229,7 @@ class RoadmapTaskResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class RoadmapTaskUpdate(BaseModel):
-    status: str  # Pending, In Progress, Completed
+    status: str
 
 class RoadmapResponse(BaseModel):
     id: int
@@ -279,7 +298,87 @@ class ResourceResponse(BaseModel):
     url: str
     difficulty: str
     description: str
+    instructor: Optional[str] = ""
+    language: Optional[str] = "English"
+    is_youtube: bool = False
     model_config = ConfigDict(from_attributes=True)
+
+# --- College Search & Campus Peer Hub ---
+class CollegeSearchItem(BaseModel):
+    college_id: str
+    name: str
+    country: str
+    domain: str
+    website: str
+    state_province: Optional[str] = ""
+    source: str = "api"
+
+class PeerSkillBadge(BaseModel):
+    skill_name: str
+    category: str
+    self_reported_level: str
+    assessment_score: Optional[float] = None
+    learning_note: Optional[str] = ""
+
+class CampusPeerItem(BaseModel):
+    user_id: int
+    name: str
+    department: str
+    degree: str
+    semester: str
+    graduation_year: int
+    career_interest: str
+    bio: Optional[str] = ""
+    shared_skills: List[PeerSkillBadge]
+    projects_count: int
+    posts_count: int
+    is_me: bool = False
+
+class CampusOverviewResponse(BaseModel):
+    college_id: str
+    college_name: str
+    college_country: Optional[str] = ""
+    college_website: Optional[str] = ""
+    total_students: int
+    departments: List[Dict[str, Any]]
+    top_skills: List[Dict[str, Any]]
+    peers: List[CampusPeerItem]
+
+class PeerPostCreate(BaseModel):
+    title: str = Field(..., min_length=3, max_length=200)
+    content: str = Field(..., min_length=5)
+    skill_tag: str = Field(..., min_length=1, max_length=100)
+    post_type: str = "Tip"
+    resource_url: Optional[str] = ""
+
+class PeerCommentCreate(BaseModel):
+    body: str = Field(..., min_length=1, max_length=1000)
+
+class PeerCommentResponse(BaseModel):
+    id: int
+    user_id: int
+    author_name: str
+    author_department: str
+    body: str
+    created_at: datetime
+
+class PeerPostResponse(BaseModel):
+    id: int
+    user_id: int
+    author_name: str
+    author_department: str
+    author_semester: str
+    college_id: str
+    skill_tag: str
+    post_type: str
+    title: str
+    content: str
+    resource_url: Optional[str] = ""
+    upvotes: int
+    has_upvoted: bool = False
+    is_author: bool = False
+    comments: List[PeerCommentResponse] = []
+    created_at: datetime
 
 # --- Dashboard & Activity ---
 class ActivityLogResponse(BaseModel):
@@ -292,6 +391,10 @@ class ActivityLogResponse(BaseModel):
 class DashboardSummaryResponse(BaseModel):
     student_name: str
     target_role: str
+    college_name: Optional[str] = ""
+    college_id: Optional[str] = ""
+    department: Optional[str] = ""
+    campus_peers_count: int = 0
     profile_completion_percentage: float
     career_readiness_score: float
     total_skills: int

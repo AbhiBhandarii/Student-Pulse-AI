@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   User,
-  GraduationCap,
-  Briefcase,
   Award,
   Plus,
   Trash2,
@@ -12,47 +11,59 @@ import {
   CheckCircle2,
   AlertCircle,
   FolderGit2,
-  Sparkles
+  Users,
+  X
 } from 'lucide-react';
 import api from '../services/api';
+import CollegeAutocomplete from '../components/CollegeAutocomplete';
+import { useAuth } from '../context/AuthContext';
+
+const TARGET_ROLES = [
+  'Java Developer', 'Python Developer', 'Full Stack Developer', 'Frontend Developer',
+  'Backend Developer', 'Data Analyst', 'Data Scientist', 'AI/ML Engineer', 'Software Engineer'
+];
+
+const DEPARTMENTS = [
+  'CSE', 'IT', 'MCA', 'BCA', 'ECE', 'EEE', 'Mechanical', 'Civil', 'Data Science', 'AI & ML', 'Cybersecurity', 'Other'
+];
 
 const ProfilePage = () => {
+  const { user } = useAuth();
   const [profile, setProfile] = useState(null);
-  const [skills, setSkills] = useState([]);
   const [projects, setProjects] = useState([]);
+  const [certs, setCerts] = useState([]);
+  const [connections, setConnections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [editForm, setEditForm] = useState({});
   const [message, setMessage] = useState({ type: '', text: '' });
 
-  // Modals for adding skill and adding project
-  const [showSkillModal, setShowSkillModal] = useState(false);
-  const [newSkill, setNewSkill] = useState({ skill_name: '', category: 'Technical', self_reported_level: 'Intermediate' });
-
   const [showProjectModal, setShowProjectModal] = useState(false);
-  const [newProject, setNewProject] = useState({
-    title: '',
-    description: '',
-    technologies: '',
-    github_url: '',
-    live_url: '',
-    status: 'Completed'
-  });
+  const [newProject, setNewProject] = useState({ title: '', description: '', primary_language: '', technologies: '', github_url: '', live_url: '', status: 'Completed' });
+
+  const [showCertModal, setShowCertModal] = useState(false);
+  const [newCert, setNewCert] = useState({ title: '', issuing_organization: '', completion_date: '', credential_url: '' });
+
+  const flash = (type, text) => {
+    setMessage({ type, text });
+    setTimeout(() => setMessage({ type: '', text: '' }), 3500);
+  };
 
   const fetchData = async () => {
     try {
-      const [profRes, skillRes, projRes] = await Promise.all([
+      const [profRes, projRes, certRes, connRes] = await Promise.all([
         api.get('/profile'),
-        api.get('/skills/my-skills'),
-        api.get('/projects')
+        api.get('/projects'),
+        api.get('/profile/certifications'),
+        api.get('/peers/connections')
       ]);
       setProfile(profRes.data);
       setEditForm(profRes.data);
-      setSkills(skillRes.data);
       setProjects(projRes.data);
-    } catch (err) {
-      console.error("Failed to load profile:", err);
-      setMessage({ type: 'error', text: 'Error loading student profile.' });
+      setCerts(certRes.data);
+      setConnections(connRes.data || []);
+    } catch {
+      flash('error', 'Error loading student profile.');
     } finally {
       setLoading(false);
     }
@@ -65,491 +76,278 @@ const ProfilePage = () => {
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
     try {
-      const res = await api.put('/profile', editForm);
+      const payload = {
+        ...editForm,
+        graduation_year: Number.isNaN(parseInt(editForm.graduation_year, 10)) ? 2026 : parseInt(editForm.graduation_year, 10)
+      };
+      const res = await api.put('/profile', payload);
       setProfile(res.data);
+      setEditForm(res.data);
       setIsEditingProfile(false);
-      setMessage({ type: 'success', text: 'Student profile updated successfully!' });
-      setTimeout(() => setMessage({ type: '', text: '' }), 3500);
-    } catch (err) {
-      setMessage({ type: 'error', text: 'Failed to update profile.' });
-    }
-  };
-
-  const handleAddSkill = async (e) => {
-    e.preventDefault();
-    if (!newSkill.skill_name.trim()) return;
-    try {
-      await api.post('/skills/my-skills', newSkill);
-      setShowSkillModal(false);
-      setNewSkill({ skill_name: '', category: 'Technical', self_reported_level: 'Intermediate' });
-      fetchData();
-      setMessage({ type: 'success', text: 'Skill added to profile!' });
-      setTimeout(() => setMessage({ type: '', text: '' }), 3000);
-    } catch (err) {
-      setMessage({ type: 'error', text: 'Failed to add skill.' });
-    }
-  };
-
-  const handleDeleteSkill = async (id) => {
-    try {
-      await api.delete(`/skills/my-skills/${id}`);
-      fetchData();
-    } catch (err) {
-      setMessage({ type: 'error', text: 'Failed to delete skill.' });
+      flash('success', 'Profile updated successfully!');
+    } catch {
+      flash('error', 'Failed to update profile.');
     }
   };
 
   const handleAddProject = async (e) => {
     e.preventDefault();
-    if (!newProject.title.trim() || !newProject.description.trim()) return;
     try {
       await api.post('/projects', newProject);
       setShowProjectModal(false);
-      setNewProject({
-        title: '',
-        description: '',
-        technologies: '',
-        github_url: '',
-        live_url: '',
-        status: 'Completed'
-      });
+      setNewProject({ title: '', description: '', primary_language: '', technologies: '', github_url: '', live_url: '', status: 'Completed' });
       fetchData();
-      setMessage({ type: 'success', text: 'Project added to student profile!' });
-      setTimeout(() => setMessage({ type: '', text: '' }), 3000);
-    } catch (err) {
-      setMessage({ type: 'error', text: 'Failed to add project.' });
+      flash('success', 'Project added to your public profile!');
+    } catch {
+      flash('error', 'Failed to add project.');
     }
   };
 
   const handleDeleteProject = async (id) => {
+    await api.delete(`/projects/${id}`);
+    fetchData();
+  };
+
+  const handleAddCert = async (e) => {
+    e.preventDefault();
     try {
-      await api.delete(`/projects/${id}`);
+      await api.post('/profile/certifications', newCert);
+      setShowCertModal(false);
+      setNewCert({ title: '', issuing_organization: '', completion_date: '', credential_url: '' });
       fetchData();
-    } catch (err) {
-      setMessage({ type: 'error', text: 'Failed to delete project.' });
+      flash('success', 'Certification added!');
+    } catch {
+      flash('error', 'Failed to add certification.');
     }
   };
 
+  const handleDeleteCert = async (id) => {
+    await api.delete(`/profile/certifications/${id}`);
+    fetchData();
+  };
+
+  const handleRespond = async (connId, decision) => {
+    await api.put(`/peers/connections/${connId}`, { status: decision });
+    flash('success', `Connection ${decision.toLowerCase()}!`);
+    fetchData();
+  };
+
   if (loading) {
-    return (
-      <div className="py-20 text-center text-slate-400 text-xs">
-        <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-        Loading unified capability profile...
-      </div>
-    );
+    return <div className="py-20 text-center text-xs font-mono studio-muted">Loading profile...</div>;
   }
 
   return (
-    <div className="space-y-6">
-      {/* Toast Alert */}
+    <div className="space-y-6 animate-fade-up">
       {message.text && (
-        <div
-          className={`p-3.5 rounded-lg text-xs flex items-center space-x-2 ${
-            message.type === 'success'
-              ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/15 border border-rose-500/30 text-rose-300'
-          }`}
-        >
-          {message.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-          ) : (
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-          )}
+        <div className={`p-3.5 rounded-xl border-[1.5px] text-xs font-semibold flex items-center gap-2 ${
+          message.type === 'success' ? 'bg-mint-100 text-mint-600 border-mint-500' : 'bg-coral-100 text-coral-600 border-coral-500'
+        }`}>
+          {message.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
           <span>{message.text}</span>
         </div>
       )}
 
-      {/* Basic Academic Info Card */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-brand-500/10 text-brand-400 flex items-center justify-center border border-brand-500/20">
+      {/* Academic Profile */}
+      <div className="studio-card p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl border-[1.5px] border-ink flex items-center justify-center" style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}>
               <User className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white">Basic Information & Academics</h2>
-              <p className="text-xs text-slate-400">Verified identity and university background</p>
+              <h2 className="font-display font-bold text-lg">Academic Identity &amp; Public Profile</h2>
+              <p className="text-xs studio-muted">Visible to peers from your same college &amp; department</p>
             </div>
           </div>
-          <button
-            onClick={() => setIsEditingProfile(!isEditingProfile)}
-            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 flex items-center space-x-1.5 transition-colors"
-          >
-            {isEditingProfile ? <span>Cancel</span> : <><Edit2 className="w-3.5 h-3.5" /><span>Edit Profile</span></>}
-          </button>
+          <div className="flex items-center gap-2">
+            {user?.id && (
+              <Link to={`/peers/${user.id}`} className="studio-btn bg-limepulse-400 text-ink px-3.5 py-1.5 text-xs">
+                <ExternalLink className="w-3.5 h-3.5" /> View Public Profile
+              </Link>
+            )}
+            <button onClick={() => setIsEditingProfile(!isEditingProfile)} className="studio-btn bg-[var(--bg-subtle)] px-3.5 py-1.5 text-xs">
+              {isEditingProfile ? <><X className="w-3.5 h-3.5" /> Cancel</> : <><Edit2 className="w-3.5 h-3.5" /> Edit</>}
+            </button>
+          </div>
         </div>
 
         {isEditingProfile ? (
-          <form onSubmit={handleUpdateProfile} className="space-y-4 mt-4">
+          <form onSubmit={handleUpdateProfile} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Full Name</label>
-                <input
-                  type="text"
-                  value={editForm.name || ''}
-                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-brand-500"
-                />
+                <label className="block text-xs font-bold mb-1">Full Name</label>
+                <input type="text" value={editForm.name || ''} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="studio-input" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">College / University</label>
-                <input
-                  type="text"
-                  value={editForm.college || ''}
-                  onChange={(e) => setEditForm({ ...editForm, college: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-brand-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Degree / Course</label>
-                <input
-                  type="text"
-                  value={editForm.degree || ''}
-                  onChange={(e) => setEditForm({ ...editForm, degree: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-brand-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Current Semester</label>
-                <input
-                  type="text"
-                  value={editForm.semester || ''}
-                  onChange={(e) => setEditForm({ ...editForm, semester: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-brand-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Graduation Year</label>
-                <input
-                  type="number"
-                  value={editForm.graduation_year || 2026}
-                  onChange={(e) => setEditForm({ ...editForm, graduation_year: parseInt(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-brand-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Contact Phone</label>
-                <input
-                  type="text"
-                  value={editForm.phone || ''}
-                  onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-                  placeholder="+1 555-0123"
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-brand-500"
-                />
+                <label className="block text-xs font-bold mb-1">Target Role</label>
+                <select value={editForm.career_interest || 'Software Engineer'} onChange={(e) => setEditForm({ ...editForm, career_interest: e.target.value })} className="studio-input">
+                  {TARGET_ROLES.map(r => <option key={r} value={r}>{r}</option>)}
+                </select>
               </div>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">Professional Bio / Summary</label>
-              <textarea
-                rows={3}
-                value={editForm.bio || ''}
-                onChange={(e) => setEditForm({ ...editForm, bio: e.target.value })}
-                placeholder="Share your technical interests, problem-solving mindset, and placement ambitions..."
-                className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-brand-500"
-              />
+              <label className="block text-xs font-bold mb-1">College / Institution</label>
+              <CollegeAutocomplete value={editForm.college} collegeId={editForm.college_id} onSelect={(sel) => setEditForm(prev => ({ ...prev, ...sel }))} />
             </div>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-500 text-white font-semibold text-xs transition-colors flex items-center space-x-1.5"
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>Save Profile Updates</span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <select value={editForm.department || 'CSE'} onChange={(e) => setEditForm({ ...editForm, department: e.target.value })} className="studio-input">
+                {DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
+              </select>
+              <input type="text" placeholder="Degree" value={editForm.degree || ''} onChange={(e) => setEditForm({ ...editForm, degree: e.target.value })} className="studio-input" />
+              <input type="text" placeholder="Semester" value={editForm.semester || ''} onChange={(e) => setEditForm({ ...editForm, semester: e.target.value })} className="studio-input" />
+              <input type="number" placeholder="Grad Year" value={editForm.graduation_year ?? 2026} onChange={(e) => setEditForm({ ...editForm, graduation_year: e.target.value })} className="studio-input" />
+              <input type="text" placeholder="Phone (private)" value={editForm.phone || ''} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} className="studio-input sm:col-span-2" />
+            </div>
+            <textarea rows={2} placeholder="Short bio..." value={editForm.bio || ''} onChange={(e) => setEditForm({ ...editForm, bio: e.target.value })} className="studio-input" />
+            <button type="submit" className="studio-btn studio-btn-accent px-5 py-2.5 text-xs">
+              <Save className="w-4 h-4" /> Save Changes
             </button>
           </form>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
-              <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block">Full Name</span>
-              <p className="text-xs font-bold text-white mt-0.5">{profile?.name || 'Not provided'}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
-              <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block">Email</span>
-              <p className="text-xs font-medium text-slate-300 mt-0.5">{profile?.email}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
-              <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block">College</span>
-              <p className="text-xs font-bold text-white mt-0.5">{profile?.college || 'Not specified'}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
-              <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block">Degree</span>
-              <p className="text-xs font-medium text-slate-300 mt-0.5">{profile?.degree || 'Engineering'}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
-              <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block">Semester / Year</span>
-              <p className="text-xs font-medium text-slate-300 mt-0.5">{profile?.semester} (Class of {profile?.graduation_year})</p>
-            </div>
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
-              <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block">Target Career Role</span>
-              <p className="text-xs font-bold text-brand-400 mt-0.5">{profile?.career_interest}</p>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Technical & Professional Skills Section */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center border border-teal-500/20">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-white">Skills & Competency Evidence</h2>
-              <p className="text-xs text-slate-400">Self-reported claims vs. verified assessment performance</p>
-            </div>
-          </div>
-          <button
-            onClick={() => setShowSkillModal(true)}
-            className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold flex items-center space-x-1.5 transition-colors"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Skill</span>
-          </button>
-        </div>
-
-        {skills.length === 0 ? (
-          <div className="py-8 text-center text-xs text-slate-400 border border-dashed border-slate-800 rounded-xl">
-            No technical skills logged yet. Add your programming languages and frameworks.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {skills.map((s) => (
-              <div key={s.id} className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between">
-                <div>
-                  <div className="flex items-center space-x-2">
-                    <span className="font-bold text-xs text-white">{s.skill_name}</span>
-                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">
-                      {s.self_reported_level}
-                    </span>
-                  </div>
-                  <div className="mt-1 flex items-center space-x-2">
-                    {s.assessment_score !== null ? (
-                      <span className="text-[10px] font-semibold text-emerald-400 flex items-center space-x-1">
-                        <CheckCircle2 className="w-3 h-3" />
-                        <span>Verified: {s.assessment_score}%</span>
-                      </span>
-                    ) : (
-                      <span className="text-[10px] text-slate-400">Self-Reported Only</span>
-                    )}
-                  </div>
-                </div>
-                <button
-                  onClick={() => handleDeleteSkill(s.id)}
-                  className="text-slate-400 hover:text-rose-400 p-1"
-                  title="Remove skill"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {[
+              { label: 'Name', value: profile?.name },
+              { label: 'College', value: profile?.college || 'Not set' },
+              { label: 'College ID', value: profile?.college_id || '—', mono: true },
+              { label: 'Department / Branch', value: `${profile?.department || '—'} • ${profile?.degree || ''}` },
+              { label: 'Semester / Class', value: `${profile?.semester || '—'} (${profile?.graduation_year})` },
+              { label: 'Target Role', value: profile?.career_interest || '—' },
+            ].map((item) => (
+              <div key={item.label} className="p-3.5 rounded-xl studio-subtle">
+                <span className="text-[10px] font-mono uppercase studio-muted block">{item.label}</span>
+                <p className={`text-xs font-bold mt-0.5 ${item.mono ? 'font-mono studio-accent-text' : ''}`}>{item.value}</p>
               </div>
             ))}
           </div>
         )}
       </div>
 
-      {/* Projects Section */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-violet-500/10 text-violet-400 flex items-center justify-center border border-violet-500/20">
-              <FolderGit2 className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-white">Project Experience</h2>
-              <p className="text-xs text-slate-400">Portfolio work demonstrating applied technical capabilities</p>
-            </div>
-          </div>
-          <button
-            onClick={() => setShowProjectModal(true)}
-            className="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold flex items-center space-x-1.5 transition-colors"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Project</span>
-          </button>
-        </div>
-
-        {projects.length === 0 ? (
-          <div className="py-8 text-center text-xs text-slate-400 border border-dashed border-slate-800 rounded-xl">
-            No projects added yet. Showcase your technical projects to demonstrate practical skills.
-          </div>
+      {/* Peer Connections Inbox */}
+      <div className="studio-card p-6 space-y-3">
+        <h3 className="font-display font-bold text-base flex items-center gap-2">
+          <Users className="w-4 h-4 studio-accent-text" /> Peer Skill-Swap Connections ({connections.length})
+        </h3>
+        {connections.length === 0 ? (
+          <p className="text-xs studio-muted">
+            No connections yet. Add skills you want to learn in the <Link to="/dashboard#my-skills" className="studio-accent-text font-bold underline">Dashboard My Skills</Link> module to match with classmates!
+          </p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {projects.map((p) => (
-              <div key={p.id} className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 flex flex-col justify-between">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {connections.map((c) => (
+              <div key={c.id} className="p-3.5 studio-card-soft flex items-center justify-between gap-3 text-xs">
                 <div>
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h4 className="font-bold text-sm text-white">{p.title}</h4>
-                      <span className="inline-block mt-0.5 text-[10px] font-mono px-2 py-0.5 rounded bg-brand-500/10 text-brand-400 border border-brand-500/20">
-                        {p.status}
-                      </span>
-                    </div>
-                    <button
-                      onClick={() => handleDeleteProject(p.id)}
-                      className="text-slate-400 hover:text-rose-400 p-1"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                  <p className="text-xs text-slate-300 mt-2 leading-relaxed">{p.description}</p>
-                  <p className="text-[11px] text-teal-400 font-mono mt-2">
-                    Stack: {p.technologies}
+                  <Link to={`/peers/${c.peer_id}`} className="font-bold studio-accent-text hover:underline">{c.peer_name}</Link>
+                  <p className="text-[10px] font-mono studio-muted">
+                    {c.department} • Topic: {c.skill_context || 'Skill swap'} • {c.direction}
                   </p>
                 </div>
-
-                <div className="flex items-center space-x-3 pt-3 mt-3 border-t border-slate-800/80 text-xs">
-                  {p.github_url && (
-                    <a
-                      href={p.github_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-slate-300 hover:text-white flex items-center space-x-1 font-medium"
-                    >
-                      <span>GitHub</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  )}
-                  {p.live_url && (
-                    <a
-                      href={p.live_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-brand-400 hover:underline flex items-center space-x-1 font-medium"
-                    >
-                      <span>Live Demo</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  )}
-                </div>
+                {c.status === 'Pending' && c.direction === 'received' ? (
+                  <div className="flex gap-1.5">
+                    <button onClick={() => handleRespond(c.id, 'Accepted')} className="studio-badge bg-mint-500 text-ink cursor-pointer">Accept</button>
+                    <button onClick={() => handleRespond(c.id, 'Declined')} className="studio-badge bg-coral-500 text-white cursor-pointer">Decline</button>
+                  </div>
+                ) : (
+                  <span className={`studio-badge ${c.status === 'Accepted' ? 'bg-mint-500 text-ink' : 'bg-[var(--bg-subtle)]'}`}>{c.status}</span>
+                )}
               </div>
             ))}
           </div>
         )}
       </div>
 
-      {/* Add Skill Modal */}
-      {showSkillModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl">
-            <h3 className="text-base font-bold text-white mb-3">Add Skill to Profile</h3>
-            <form onSubmit={handleAddSkill} className="space-y-3">
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">Skill Name</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Core Java, Python, React.js, SQL"
-                  value={newSkill.skill_name}
-                  onChange={(e) => setNewSkill({ ...newSkill, skill_name: e.target.value })}
-                  required
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-brand-500"
-                />
+      {/* Projects & Certifications */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="studio-card p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display font-bold text-base flex items-center gap-2"><FolderGit2 className="w-4 h-4 text-iris-500" /> Projects Built ({projects.length})</h3>
+            <button onClick={() => setShowProjectModal(true)} className="studio-btn bg-iris-500 text-white px-3 py-1.5 text-xs"><Plus className="w-3.5 h-3.5" /> Add</button>
+          </div>
+          {projects.length === 0 ? (
+            <p className="text-xs studio-muted text-center py-6 border-2 border-dashed border-[var(--border-ink)]/20 rounded-xl">No projects yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {projects.map((p) => (
+                <div key={p.id} className="p-3.5 studio-card-soft space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h4 className="font-bold text-xs">{p.title}</h4>
+                      {p.primary_language && <span className="studio-badge bg-limepulse-400 text-ink text-[9px]">{p.primary_language}</span>}
+                    </div>
+                    <button onClick={() => handleDeleteProject(p.id)} className="studio-muted hover:text-coral-500"><Trash2 className="w-3.5 h-3.5" /></button>
+                  </div>
+                  <p className="text-[11px] studio-muted">{p.description}</p>
+                  <p className="text-[10px] font-mono studio-accent-text">{p.technologies}</p>
+                  <div className="flex gap-3 text-[11px] font-bold">
+                    {p.github_url && <a href={p.github_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline">Source / Repo <ExternalLink className="w-3 h-3" /></a>}
+                    {p.live_url && <a href={p.live_url} target="_blank" rel="noreferrer" className="studio-accent-text inline-flex items-center gap-1 hover:underline">Live <ExternalLink className="w-3 h-3" /></a>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="studio-card p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display font-bold text-base flex items-center gap-2"><Award className="w-4 h-4 text-coral-500" /> Certifications ({certs.length})</h3>
+            <button onClick={() => setShowCertModal(true)} className="studio-btn bg-coral-500 text-white px-3 py-1.5 text-xs"><Plus className="w-3.5 h-3.5" /> Add</button>
+          </div>
+          {certs.length === 0 ? (
+            <p className="text-xs studio-muted text-center py-6 border-2 border-dashed border-[var(--border-ink)]/20 rounded-xl">No certifications yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {certs.map((c) => (
+                <div key={c.id} className="p-3.5 studio-card-soft flex items-start justify-between gap-2">
+                  <div>
+                    <h4 className="font-bold text-xs">{c.title}</h4>
+                    <p className="text-[11px] studio-muted">{c.issuing_organization} {c.completion_date ? `• ${c.completion_date}` : ''}</p>
+                  </div>
+                  <button onClick={() => handleDeleteCert(c.id)} className="studio-muted hover:text-coral-500"><Trash2 className="w-3.5 h-3.5" /></button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Add Project Modal */}
+      {showProjectModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setShowProjectModal(false)}>
+          <div className="studio-card max-w-lg w-full p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <h3 className="font-display font-bold text-lg">Add Project</h3>
+            <form onSubmit={handleAddProject} className="space-y-3">
+              <input type="text" required placeholder="Project Title" value={newProject.title} onChange={(e) => setNewProject({ ...newProject, title: e.target.value })} className="studio-input" />
+              <div className="grid grid-cols-2 gap-3">
+                <input type="text" required placeholder="Primary Language (e.g. Java, Python)" value={newProject.primary_language} onChange={(e) => setNewProject({ ...newProject, primary_language: e.target.value })} className="studio-input" />
+                <input type="text" required placeholder="Tech Stack (comma separated)" value={newProject.technologies} onChange={(e) => setNewProject({ ...newProject, technologies: e.target.value })} className="studio-input" />
               </div>
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">Self-Reported Proficiency</label>
-                <select
-                  value={newSkill.self_reported_level}
-                  onChange={(e) => setNewSkill({ ...newSkill, self_reported_level: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-brand-500"
-                >
-                  <option value="Beginner">Beginner (Foundational)</option>
-                  <option value="Intermediate">Intermediate (Project Application)</option>
-                  <option value="Advanced">Advanced (Production & Edge Cases)</option>
-                </select>
+              <textarea rows={2} required placeholder="Key details & description" value={newProject.description} onChange={(e) => setNewProject({ ...newProject, description: e.target.value })} className="studio-input" />
+              <div className="grid grid-cols-2 gap-3">
+                <input type="url" placeholder="Full Source Code / GitHub URL" value={newProject.github_url} onChange={(e) => setNewProject({ ...newProject, github_url: e.target.value })} className="studio-input" />
+                <input type="url" placeholder="Live Demo URL (optional)" value={newProject.live_url} onChange={(e) => setNewProject({ ...newProject, live_url: e.target.value })} className="studio-input" />
               </div>
-              <div className="flex justify-end space-x-2 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setShowSkillModal(false)}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs"
-                >
-                  Save Skill
-                </button>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setShowProjectModal(false)} className="studio-btn bg-[var(--bg-subtle)] px-4 py-2 text-xs">Cancel</button>
+                <button type="submit" className="studio-btn bg-iris-500 text-white px-4 py-2 text-xs">Save Project</button>
               </div>
             </form>
           </div>
         </div>
       )}
 
-      {/* Add Project Modal */}
-      {showProjectModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-lg w-full shadow-2xl">
-            <h3 className="text-base font-bold text-white mb-3">Add Student Project</h3>
-            <form onSubmit={handleAddProject} className="space-y-3">
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">Project Title</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Distributed Task Scheduler"
-                  value={newProject.title}
-                  onChange={(e) => setNewProject({ ...newProject, title: e.target.value })}
-                  required
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-brand-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">Description & Problem Solved</label>
-                <textarea
-                  rows={2}
-                  placeholder="Explain the architectural problem your project addresses..."
-                  value={newProject.description}
-                  onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
-                  required
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-brand-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">Technologies Used</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Java, Spring Boot, PostgreSQL, Docker"
-                  value={newProject.technologies}
-                  onChange={(e) => setNewProject({ ...newProject, technologies: e.target.value })}
-                  required
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-brand-500"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs text-slate-400 mb-1">GitHub URL</label>
-                  <input
-                    type="url"
-                    placeholder="https://github.com/..."
-                    value={newProject.github_url}
-                    onChange={(e) => setNewProject({ ...newProject, github_url: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-brand-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-slate-400 mb-1">Live Demo URL</label>
-                  <input
-                    type="url"
-                    placeholder="https://demo.example.com"
-                    value={newProject.live_url}
-                    onChange={(e) => setNewProject({ ...newProject, live_url: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-brand-500"
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end space-x-2 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setShowProjectModal(false)}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-300 hover:bg-slate-700"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-semibold text-xs"
-                >
-                  Save Project
-                </button>
+      {/* Add Certification Modal */}
+      {showCertModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setShowCertModal(false)}>
+          <div className="studio-card max-w-md w-full p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <h3 className="font-display font-bold text-lg">Add Certification</h3>
+            <form onSubmit={handleAddCert} className="space-y-3">
+              <input type="text" required placeholder="Certificate Name" value={newCert.title} onChange={(e) => setNewCert({ ...newCert, title: e.target.value })} className="studio-input" />
+              <input type="text" required placeholder="Issuing Organization" value={newCert.issuing_organization} onChange={(e) => setNewCert({ ...newCert, issuing_organization: e.target.value })} className="studio-input" />
+              <input type="text" placeholder="Date (e.g. 2026-08)" value={newCert.completion_date} onChange={(e) => setNewCert({ ...newCert, completion_date: e.target.value })} className="studio-input" />
+              <input type="url" placeholder="Credential URL" value={newCert.credential_url} onChange={(e) => setNewCert({ ...newCert, credential_url: e.target.value })} className="studio-input" />
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setShowCertModal(false)} className="studio-btn bg-[var(--bg-subtle)] px-4 py-2 text-xs">Cancel</button>
+                <button type="submit" className="studio-btn bg-coral-500 text-white px-4 py-2 text-xs">Save</button>
               </div>
             </form>
           </div>

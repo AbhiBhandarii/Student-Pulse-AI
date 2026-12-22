@@ -1,10 +1,11 @@
 from typing import Dict, Any, List
+from urllib.parse import quote_plus
 from sqlalchemy.orm import Session
 from app.models.models import (
     StudentSkill,
     RoleSkillRequirement,
     SkillGapAnalysis,
-    CareerGoal,
+    Resource,
     ActivityLog
 )
 from app.services.ai_service import ai_service
@@ -16,20 +17,45 @@ LEVEL_WEIGHTS = {
     "advanced": 3
 }
 
+def _get_videos_for_skill(skill_name: str, db: Session) -> List[Dict[str, Any]]:
+    yt_rows = db.query(Resource).filter(
+        Resource.is_youtube == True,
+        Resource.skill_name.ilike(f"%{skill_name}%")
+    ).limit(2).all()
+
+    if yt_rows:
+        return [
+            {
+                "title": r.title,
+                "url": r.url,
+                "instructor": r.instructor or "Verified Instructor",
+                "language": r.language or "English",
+                "is_curated": True
+            }
+            for r in yt_rows
+        ]
+
+    return [
+        {
+            "title": f"Search YouTube Playlists: {skill_name}",
+            "url": f"https://www.youtube.com/results?search_query={quote_plus(skill_name + ' full course playlist')}",
+            "instructor": "YouTube Search",
+            "language": "Multiple",
+            "is_curated": False
+        }
+    ]
+
 async def analyze_skill_gap(user_id: int, target_role: str, db: Session) -> Dict[str, Any]:
-    # 1. Fetch requirements for the target role
     requirements = db.query(RoleSkillRequirement).filter(
         RoleSkillRequirement.role_name == target_role
     ).all()
 
-    # Fallback to standard role requirements if role not directly found
     if not requirements:
         requirements = db.query(RoleSkillRequirement).filter(
             RoleSkillRequirement.role_name == "Software Engineer"
         ).all()
         target_role = "Software Engineer"
 
-    # 2. Fetch student's current recorded skills
     student_skills = db.query(StudentSkill).filter(
         StudentSkill.user_id == user_id
     ).all()
@@ -55,18 +81,18 @@ async def analyze_skill_gap(user_id: int, target_role: str, db: Session) -> Dict
         total_req_points += req_level_num * priority_weight
 
         student_record = student_skill_map.get(req_name.lower())
+        videos = _get_videos_for_skill(req_name, db)
 
         if student_record:
             st_level = student_record.self_reported_level
             st_level_num = LEVEL_WEIGHTS.get(st_level.lower(), 1)
             verified_score = student_record.assessment_score
 
-            # Check if verified assessment exists
             is_verified_strong = verified_score is not None and verified_score >= 70.0
             is_level_sufficient = st_level_num >= req_level_num
 
             if is_verified_strong or (verified_score is None and is_level_sufficient):
-                item = {
+                strong_skills.append({
                     "skill_name": req_name,
                     "category": req.category,
                     "status": "Strong",
@@ -74,13 +100,21 @@ async def analyze_skill_gap(user_id: int, target_role: str, db: Session) -> Dict
                     "required_level": req.required_level,
                     "priority": req.priority,
                     "assessment_score": verified_score,
-                    "gap_reason": "Proficiency meets or exceeds target role threshold."
-                }
-                strong_skills.append(item)
+                    "gap_reason": (
+                        f"Verified assessment score ({verified_score}%) meets target threshold."
+                        if is_verified_strong
+                        else "Self-reported proficiency meets requirement (take assessment to verify)."
+                    ),
+                    "recommended_videos": videos
+                })
                 student_points += req_level_num * priority_weight
             else:
-                reason = "Assessment score below verified threshold." if verified_score is not None else f"Current level ({st_level}) is below target requirement ({req.required_level})."
-                item = {
+                reason = (
+                    f"Verified assessment score ({verified_score}%) is below 70% target."
+                    if verified_score is not None
+                    else f"Current level ({st_level}) is below target requirement ({req.required_level})."
+                )
+                improving_skills.append({
                     "skill_name": req_name,
                     "category": req.category,
                     "status": "Needs Improvement",
@@ -88,12 +122,12 @@ async def analyze_skill_gap(user_id: int, target_role: str, db: Session) -> Dict
                     "required_level": req.required_level,
                     "priority": req.priority,
                     "assessment_score": verified_score,
-                    "gap_reason": reason
-                }
-                improving_skills.append(item)
+                    "gap_reason": reason,
+                    "recommended_videos": videos
+                })
                 student_points += min(st_level_num, req_level_num * 0.7) * priority_weight
         else:
-            item = {
+            missing_skills.append({
                 "skill_name": req_name,
                 "category": req.category,
                 "status": "Missing",
@@ -101,15 +135,14 @@ async def analyze_skill_gap(user_id: int, target_role: str, db: Session) -> Dict
                 "required_level": req.required_level,
                 "priority": req.priority,
                 "assessment_score": None,
-                "gap_reason": "No self-reported or assessment evidence recorded."
-            }
-            missing_skills.append(item)
+                "gap_reason": "No self-reported or assessment evidence recorded.",
+                "recommended_videos": videos
+            })
 
     readiness = 0.0
     if total_req_points > 0:
         readiness = round(min(100.0, (student_points / total_req_points) * 100), 1)
 
-    # 3. AI or deterministic explanation
     strong_names = [s["skill_name"] for s in strong_skills]
     improving_names = [s["skill_name"] for s in improving_skills]
     missing_names = [s["skill_name"] for s in missing_skills]
@@ -129,7 +162,6 @@ async def analyze_skill_gap(user_id: int, target_role: str, db: Session) -> Dict
         "is_fallback": is_fallback
     }
 
-    # Save to SkillGapAnalysis history
     new_analysis = SkillGapAnalysis(
         user_id=user_id,
         target_role=target_role,
@@ -137,7 +169,6 @@ async def analyze_skill_gap(user_id: int, target_role: str, db: Session) -> Dict
     )
     db.add(new_analysis)
 
-    # Log activity
     log = ActivityLog(
         user_id=user_id,
         activity_type="Skill Gap",
