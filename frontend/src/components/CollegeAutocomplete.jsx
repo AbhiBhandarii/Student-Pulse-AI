@@ -73,8 +73,15 @@ const CollegeAutocomplete = ({ value, collegeId, onSelect, placeholder = 'Search
             value={query}
             onFocus={() => setOpen(true)}
             onChange={(e) => {
-              setQuery(e.target.value);
+              const val = e.target.value;
+              setQuery(val);
               setOpen(true);
+              onSelect({
+                college: val,
+                college_id: '',
+                college_country: country || '',
+                college_website: ''
+              });
             }}
             placeholder={placeholder}
             className="studio-input pl-10 pr-9"

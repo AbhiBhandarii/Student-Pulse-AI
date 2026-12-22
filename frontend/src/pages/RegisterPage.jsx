@@ -78,8 +78,12 @@ const RegisterPage = () => {
     setLoading(true);
     try {
       const { confirm_password, ...payload } = formData;
+      const trimmedCollege = payload.college.trim();
+      const computedCollegeId = payload.college_id || trimmedCollege.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       await register({
         ...payload,
+        college: trimmedCollege,
+        college_id: computedCollegeId,
         email: payload.email.trim(),
         name: payload.name.trim(),
         graduation_year: Number.isNaN(parseInt(payload.graduation_year, 10)) ? 2026 : parseInt(payload.graduation_year, 10)
